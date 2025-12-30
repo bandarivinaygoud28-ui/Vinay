@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin User Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f4f6f8;
+    margin:0;
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+.card{
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    margin-bottom:20px;
+}
+h2{text-align:center}
+input,select,button{
+    width:100%;
+    padding:10px;
+    margin:8px 0;
+}
+button{
+    background:#007bff;
+    color:#fff;
+    border:none;
+    cursor:pointer;
+}
+button:hover{background:#0056b3}
+.file-card{
+    border:1px solid #ddd;
+    padding:10px;
+    margin:10px 0;
+    border-radius:6px;
+}
+.logout{
+    background:red;
+}
+.hidden{display:none}
+video,img{
+    max-width:100%;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="card" id="loginPage">
+<h2>Login</h2>
+<select id="role">
+<option value="admin">Admin</option>
+<option value="user">User</option>
+</select>
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="card hidden" id="adminPanel">
+<h2>Admin Dashboard</h2>
+
+<input type="text" id="fileTitle" placeholder="File Title">
+<input type="file" id="fileInput">
+<button onclick="uploadFile()">Upload</button>
+
+<h3>Uploaded Files</h3>
+<div id="adminFiles"></div>
+
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+<!-- USER PANEL -->
+<div class="card hidden" id="userPanel">
+<h2>User Dashboard</h2>
+
+<h3>Your Profile</h3>
+<p><b>Name:</b> Demo User</p>
+<p><b>Role:</b> User</p>
+
+<h3>Available Files</h3>
+<div id="userFiles"></div>
+
+<button class="logout" onclick="logout()">Logout</button>
+</div>
+
+</div>
+
+<script>
+let files = JSON.parse(localStorage.getItem("files")) || [];
+
+function login(){
+    let role=document.getElementById("role").value;
+    let u=document.getElementById("username").value;
+    let p=document.getElementById("password").value;
+
+    if(role==="admin" && u==="admin" && p==="admin123"){
+        showAdmin();
+    }
+    else if(role==="user" && u==="user" && p==="user123"){
+        showUser();
+    }
+    else{
+        alert("Invalid Login");
+    }
+}
+
+function showAdmin(){
+    loginPage.classList.add("hidden");
+    adminPanel.classList.remove("hidden");
+    renderAdminFiles();
+}
+
+function showUser(){
+    loginPage.classList.add("hidden");
+    userPanel.classList.remove("hidden");
+    renderUserFiles();
+}
+
+function logout(){
+    location.reload();
+}
+
+function uploadFile(){
+    let title=document.getElementById("fileTitle").value;
+    let file=document.getElementById("fileInput").files[0];
+
+    if(!file || !title){
+        alert("Enter title & select file");
+        return;
+    }
+
+    let reader=new FileReader();
+    reader.onload=function(){
+        files.push({
+            title:title,
+            type:file.type,
+            data:reader.result
+        });
+        localStorage.setItem("files",JSON.stringify(files));
+        renderAdminFiles();
+        document.getElementById("fileInput").value="";
+        document.getElementById("fileTitle").value="";
+    }
+    reader.readAsDataURL(file);
+}
+
+function deleteFile(index){
+    files.splice(index,1);
+    localStorage.setItem("files",JSON.stringify(files));
+    renderAdminFiles();
+}
+
+function renderAdminFiles(){
+    let box=document.getElementById("adminFiles");
+    box.innerHTML="";
+    files.forEach((f,i)=>{
+        box.innerHTML+=`
+        <div class="file-card">
+            <b>${f.title}</b><br>
+            <button onclick="deleteFile(${i})">Delete</button>
+        </div>`;
+    });
+}
+
+function renderUserFiles(){
+    let box=document.getElementById("userFiles");
+    box.innerHTML="";
+    files.forEach(f=>{
+        let content="";
+        if(f.type.includes("image")){
+            content=`<img src="${f.data}">`;
+        }else if(f.type.includes("video")){
+            content=`<video controls src="${f.data}"></video>`;
+        }else{
+            content=`<a href="${f.data}" target="_blank">View</a>`;
+        }
+
+        box.innerHTML+=`
+        <div class="file-card">
+            <b>${f.title}</b><br>
+            ${content}
+        </div>`;
+    });
+}
+</script>
+
+</body>
+</html>
